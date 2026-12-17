@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Para 30</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b6e4f">
+<style>
+body{font-family:system-ui;margin:0;background:#f6f6f6}
+header{background:#0b6e4f;color:#fff;padding:14px;text-align:center;position:sticky;top:0}
+header h1{margin:0;font-size:22px}
+#search{width:92%;padding:10px;margin:10px 4%;border-radius:10px;border:1px solid #ddd;font-size:16px}
+.card{background:#fff;margin:10px;padding:14px;border-radius:12px;box-shadow:0 1px 4px #0001;cursor:pointer}
+.card b{font-size:18px}
+.card span{color:#666;font-size:14px}
+#viewer{display:none;padding:12px}
+#viewer .ayah{background:#fff;margin:8px 0;padding:12px;border-radius:10px;font-size:22px;line-height:2;text-align:right}
+button{background:#0b6e4f;color:#fff;border:0;padding:10px 16px;border-radius:10px;font-size:16px;margin:4px}
+#status{text-align:center;color:#888;font-size:13px;padding:6px}
+</style>
+</head>
+<body>
+<header><h1>📖 پارہ 30</h1><div style="font-size:13px">آن لائن / آف لائن دونوں میں چلے گی</div></header>
+<div id="status">لوڈ ہو رہا ہے...</div>
+<input id="search" placeholder="سورت تلاش کریں... یس، الناس، الفاتحہ">
+<div id="list"></div>
+<div id="viewer">
+<button onclick="goHome()">⬅ واپس</button>
+<h2 id="vTitle"></h2>
+<audio id="audio" controls style="width:100%"></audio>
+<div id="ayahs"></div>
+<button onclick="goHome()">⬅ واپس</button>
+</div>
+<script>
+const surahs=[
+[78,"النبأ","An-Naba"],[79,"النازعات","An-Naziat"],[80,"عبس","Abasa"],[81,"التكوير","At-Takwir"],[82,"الانفطار","Al-Infitar"],[83,"المطففين","Al-Mutaffifin"],[84,"الانشقاق","Al-Inshiqaq"],[85,"البروج","Al-Buruj"],[86,"الطارق","At-Tariq"],[87,"الأعلى","Al-Ala"],[88,"الغاشية","Al-Ghashiyah"],[89,"الفجر","Al-Fajr"],[90,"البلد","Al-Balad"],[91,"الشمس","Ash-Shams"],[92,"الليل","Al-Layl"],[93,"الضحى","Ad-Duha"],[94,"الشرح","Ash-Sharh"],[95,"التين","At-Tin"],[96,"العلق","Al-Alaq"],[97,"القدر","Al-Qadr"],[98,"البينة","Al-Bayyinah"],[99,"الزلزلة","Az-Zalzalah"],[100,"العاديات","Al-Adiyat"],[101,"القارعة","Al-Qariah"],[102,"التكاثر","At-Takathur"],[103,"العصر","Al-Asr"],[104,"الهمزة","Al-Humazah"],[105,"الفيل","Al-Fil"],[106,"قريش","Quraish"],[107,"الماعون","Al-Maun"],[108,"الكوثر","Al-Kawthar"],[109,"الكافرون","Al-Kafirun"],[110,"النصر","An-Nasr"],[111,"المسد","Al-Masad"],[112,"الإخلاص","Al-Ikhlas"],[113,"الفلق","Al-Falaq"],[114,"الناس","An-Nas"],[36,"يس","Yaseen"]
+];
+function render(filter=""){
+  const list=document.getElementById('list');
+  list.innerHTML="";
+  surahs.filter(s=>!filter||s[1].includes(filter)||s[2].toLowerCase().includes(filter.toLowerCase())).forEach(s=>{
+    const d=document.createElement('div');
+    d.className='card';
+    d.innerHTML=`<b>${s[1]}</b> <span> - ${s[2]} (${s[0]})</span><div style="color:#0b6e4f">کھولیں ▶️</div>`;
+    d.onclick=()=>loadSurah(s[0],s[1]);
+    list.appendChild(d);
+  });
+}
+document.getElementById('search').oninput=e=>render(e.target.value);
+async function loadSurah(num,name){
+  document.getElementById('list').style.display='none';
+  document.getElementById('search').style.display='none';
+  const v=document.getElementById('viewer'); v.style.display='block';
+  document.getElementById('vTitle').innerText=name;
+  document.getElementById('ayahs').innerHTML='لوڈ ہو رہا ہے...';
+  let data=null;
+  let cached=localStorage.getItem('surah-'+num);
+  if(cached){ try{data=JSON.parse(cached);}catch(e){} }
+  if(!data){
+    try{
+      let r=await fetch('https://api.alquran.cloud/v1/surah/'+num);
+      let j=await r.json();
+      data=j.data.ayahs;
+      localStorage.setItem('surah-'+num, JSON.stringify(data));
+      document.getElementById('status').innerText='محفوظ ہو گئی - اب آف لائن بھی چلے گی ✅';
+    }catch(e){
+      document.getElementById('ayahs').innerHTML='انٹرنیٹ نہیں ہے اور یہ سورت ابھی محفوظ نہیں ہوئی۔ ایک بار آن لائن کھولیں۔';
+      return;
+    }
+  } else {
+    document.getElementById('status').innerText='آف لائن محفوظ سے کھل رہی ہے ✅';
+  }
+  document.getElementById('ayahs').innerHTML=data.map(a=>`<div class="ayah">${a.text} <span style="color:#0b6e4f">﴿${a.numberInSurah}﴾</span></div>`).join('');
+  document.getElementById('audio').src='https://cdn.islamic.network/quran/audio/128/ar.alafasy/'+num+'.mp3';
+}
+function goHome(){
+  document.getElementById('viewer').style.display='none';
+  document.getElementById('list').style.display='block';
+  document.getElementById('search').style.display='block';
+  document.getElementById('audio').pause();
+}
+render();
+document.getElementById('status').innerText=navigator.onLine?'آن لائن ہیں ✅':'آف لائن ہیں - محفوظ سورتیں چلیں گی';
+if('serviceWorker' in navigator){
+  const code=`self.addEventListener('install',e=>{e.waitUntil(caches.open('para30-v2').then(c=>c.addAll(['./','./index.html','./manifest.json'])))});self.addEventListener('fetch',e=>{e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).catch(()=>caches.match('./index.html'))))});`;
+  const blob=new Blob([code],{type:'text/javascript'});
+  navigator.serviceWorker.register(URL.createObjectURL(blob));
+}
+</script>
+</body>
+</html>
