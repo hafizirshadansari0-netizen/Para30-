@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Para 30</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b6e4f">
+<style>
+body{font-family:system-ui;margin:0;background:#ffeef5;padding-bottom:120px}
+header{background:#fff;padding:12px;text-align:center;position:sticky;top:0;z-index:10}
+.top{display:flex;gap:8px;overflow-x:auto;padding:8px;background:#fff}
+.top button{background:#fff;border:2px solid #0b6e4f;color:#0b6e4f;padding:10px 16px;border-radius:14px;font-size:18px;white-space:nowrap;font-weight:bold}
+.top button.active{background:#d4edda}
+.card{background:#fff;margin:12px;padding:16px;border-radius:20px;box-shadow:0 2px 10px #0001;cursor:pointer}
+.ayah-box{background:#fff;margin:12px;padding:18px;border-radius:20px;text-align:center}
+.ayah-num{background:#e91e63;color:#fff;width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;margin:0 auto 10px}
+.ayah-text{font-size:34px;line-height:2.1}
+.bismillah{font-size:32px;line-height:2;color:#0b6e4f}
+button{border:0;padding:11px 16px;border-radius:20px;font-size:16px;margin:4px;color:#fff;font-weight:bold;cursor:pointer}
+.btn-green{background:#0b6e4f}
+.btn-pink{background:#e91e63}
+.btn-stop{background:#e91e63}
+#status{text-align:center;color:#0b6e4f;font-weight:bold;padding:8px}
+#search{width:92%;padding:12px;margin:10px 4%;border-radius:20px;border:2px solid #ff9800;font-size:16px}
+.bottom{position:fixed;bottom:10px;left:10px;right:10px;display:flex;gap:10px;background:#fff;padding:10px;border-radius:20px;box-shadow:0 -2px 10px #0002}
+</style>
+</head>
+<body>
+<header><h2 style="margin:0">🌙 پارہ 30 🌈</h2><div id="status">✅ آن لائن ہیں</div></header>
+<div class="top" id="topBar"></div>
+<input id="search" placeholder="🔍 سورت تلاش کریں...">
+<div id="list"></div>
+<div id="viewer" style="display:none">
+<div class="card" style="text-align:center">
+<h2 id="vTitle"></h2><div id="vCount"></div><br>
+<button class="btn-pink" onclick="playFull()">▶️ سورہ مکمل سنیں</button>
+<button class="btn-green" onclick="goHome()">⬅ واپس</button>
+</div>
+<div id="ayahs"></div>
+</div>
+<audio id="audio" controls style="width:96%;margin:10px 2%"></audio>
+<div class="bottom">
+<button class="btn-green" style="flex:1" onclick="stopAll()">⏹ سب روکیں</button>
+<button class="btn-green" style="flex:1" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑ اوپر جائیں</button>
+</div>
+<script>
+var surahs=[[114,"الناس","An-Nas"],[113,"الفلق","Al-Falaq"],[112,"الإخلاص","Al-Ikhlas"],[111,"المسد","Al-Masad"],[110,"النصر","An-Nasr"],[109,"الكافرون","Al-Kafirun"],[108,"الكوثر","Al-Kawthar"],[107,"الماعون","Al-Maun"],[106,"قريش","Quraish"],[105,"الفيل","Al-Fil"],[104,"الهمزة","Al-Humazah"],[103,"العصر","Al-Asr"],[102,"التكاثر","At-Takathur"],[101,"القارعة","Al-Qariah"],[100,"العاديات","Al-Adiyat"],[99,"الزلزلة","Az-Zalzalah"],[98,"البينة","Al-Bayyinah"],[97,"القدر","Al-Qadr"],[96,"العلق","Al-Alaq"],[95,"التين","At-Tin"],[94,"الشرح","Ash-Sharh"],[93,"الضحى","Ad-Duha"],[92,"الليل","Al-Layl"],[91,"الشمس","Ash-Shams"],[90,"البلد","Al-Balad"],[89,"الفجر","Al-Fajr"],[88,"الغاشية","Al-Ghashiyah"],[87,"الأعلى","Al-Ala"],[86,"الطارق","At-Tariq"],[85,"البروج","Al-Buruj"],[84,"الانشقاق","Al-Inshiqaq"],[83,"المطففين","Al-Mutaffifin"],[82,"الانفطار","Al-Infitar"],[81,"التكوير","At-Takwir"],[80,"عبس","Abasa"],[79,"النازعات","An-Naziat"],[78,"النبأ","An-Naba"],[36,"يس","Yaseen"]];
+var colors=["#0b6e4f","#e91e63","#673ab7","#ff6f00","#1565c0","#00838f"];
+var currentNum=114, currentData=[];
+var audio=document.getElementById('audio');
+var repeatCount=0, repeatTotal=1;
+function renderTop(){
+  var t=document.getElementById('topBar'); t.innerHTML="";
+  for(var i=0;i<surahs.length;i++){
+    var s=surahs[i];
+    var b=document.createElement('button'); b.innerText=s[1];
+    if(s[0]===currentNum) b.className='active';
+    b.onclick=(function(n,nm){return function(){loadSurah(n,nm)}})(s[0],s[1]);
+    t.appendChild(b);
+  }
+}
+function renderList(f){
+  var list=document.getElementById('list'); list.innerHTML="";
+  for(var i=0;i<surahs.length;i++){
+    var s=surahs[i];
+    if(f && s[1].indexOf(f)===-1 && s[2].toLowerCase().indexOf(f.toLowerCase())===-1) continue;
+    var d=document.createElement('div'); d.className='card';
+    d.innerHTML='<b style="font-size:22px;color:'+colors[i%colors.length]+'">'+s[1]+'</b> - '+s[2]+' ('+s[0]+') <span style="color:#ff9800">کھولیں ▶️</span>';
+    d.onclick=(function(n,nm){return function(){loadSurah(n,nm)}})(s[0],s[1]);
+    list.appendChild(d);
+  }
+}
+document.getElementById('search').oninput=function(e){renderList(e.target.value)};
+function playAyah(globalNum, times){
+  if(!times) times=1;
+  repeatTotal=times; repeatCount=0;
+  audio.pause();
+  audio.src='https://cdn.islamic.network/quran/audio/64/ar.alafasy/'+globalNum+'.mp3';
+  audio.load(); audio.play();
+  document.getElementById('status').innerText='🎧 آیت چل رہی ہے - '+times+' بار';
+  audio.onended=function(){
+    repeatCount++;
+    if(repeatCount<repeatTotal){ audio.currentTime=0; audio.play(); }
+    else document.getElementById('status').innerText='🎉 '+times+' بار مکمل ✅';
+  };
+}
+function playBismillahOnly(){
+  var aud=document.getElementById('audio');
+  aud.pause(); aud.src='https://cdn.islamic.network/quran/audio/64/ar.alafasy/1.mp3';
+  aud.load(); aud.play();
+  document.getElementById('status').innerText='🎧 بسم اللہ...';
+  aud.onended=function(){ document.getElementById('status').innerText='🎉 بسم اللہ مکمل ✅'; };
+}
+function playFull(){
+  repeatTotal=1; repeatCount=0;
+  var aud=document.getElementById('audio');
+  aud.pause();
+  aud.src='https://cdn.islamic.network/quran/audio/64/ar.alafasy/1.mp3';
+  aud.load(); aud.play();
+  document.getElementById('status').innerText='🎧 بسم اللہ چل رہی ہے...';
+  aud.onended=function(){
+    aud.src='https://cdn.islamic.network/quran/audio-surah/64/ar.alafasy/'+currentNum+'.mp3';
+    aud.load(); aud.play();
+    document.getElementById('status').innerText='🎧 پوری سورت چل رہی ہے...';
+    aud.onended=function(){ document.getElementById('status').innerText='🎉 سورت مکمل ✅'; };
+  };
+}
+function stopAll(){ audio.pause(); audio.currentTime=0; repeatTotal=0; document.getElementById('status').innerText='روک دی گئی'; }
+async function loadSurah(num,name){
+  currentNum=num; stopAll();
+  document.getElementById('list').style.display='none';
+  document.getElementById('search').style.display='none';
+  document.getElementById('viewer').style.display='block';
+  document.getElementById('vTitle').innerText='سورة '+
